@@ -136,6 +136,37 @@
     share: (message) => dialog('文字で送る', message, [{ text: 'とじる' }, { text: 'コピー', onPress: () => navigator.clipboard?.writeText(message).catch(() => {}) }]),
   };
 
+  // 全画面では、時計のうしろをいまの画面と同じ色にする。iPhone は body と上の帯の色を拾って、時計のまわりをぼかす
+  if (navigator.standalone) {
+    document.documentElement.classList.add('full');
+    // 下げたぶん、アプリに伝える画面の高さも減らす。もんばんの大きさなどが、これで決まる
+    const vv = window.visualViewport;
+    Object.defineProperty(window, 'visualViewport', { value: {
+      get width() { return vv.width; }, get scale() { return vv.scale; },
+      get height() { return vv.height - parseFloat(getComputedStyle($('root')).marginTop) / vv.scale; },
+      addEventListener: vv.addEventListener.bind(vv), removeEventListener: vv.removeEventListener.bind(vv),
+    } });
+    let was = '';
+    let due = false;
+    const paint = () => {
+      due = false;
+      const box = $('root').getBoundingClientRect();
+      // 画面いっぱいに広がっている背景のうち、いちばん手前
+      const full = (el) => { const b = el.getBoundingClientRect(); return b.width >= box.width && b.height > box.height * 0.7 && b.top <= box.top + 1; };
+      const color = (el) => getComputedStyle(el).backgroundColor;
+      const el = view === 'app' ? [...$('root').querySelectorAll('div')].filter((x) => /^rgb\(/.test(color(x)) && full(x)).pop() : document.querySelector('.scr');
+      if (!el) return;
+      const dim = document.querySelector('.veil') ? 0.47 : 1; // 確認画面が出ている間は、うしろと同じだけ暗く
+      const now = `rgb(${color(el).match(/\d+/g).slice(0, 3).map((n) => Math.round(n * dim)).join(',')})`;
+      if (now === was) return;
+      was = now;
+      document.body.style.backgroundColor = $('top').style.backgroundColor = now;
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', now);
+    };
+    new MutationObserver(() => { if (!due) { due = true; requestAnimationFrame(paint); } })
+      .observe($('frame'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
+  }
+
   draw();
   setInterval(() => { expire(); tick(); }, 1000);
 }
