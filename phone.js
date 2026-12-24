@@ -133,7 +133,12 @@
     },
     takeRequest: () => { const a = asked; asked = false; return a; },
     onRequest: (f) => { handler = f; return () => { handler = null; }; },
-    share: (message) => dialog('文字で送る', message, [{ text: 'とじる' }, { text: 'コピー', onPress: () => navigator.clipboard?.writeText(message).catch(() => {}) }]),
+    share: (message) => {
+      const box = () => dialog('文字で送る', message, [{ text: 'とじる' }, { text: 'コピー', onPress: () => navigator.clipboard?.writeText(message).catch(() => {}) }]);
+      // 使えるスマホでは、本物の共有（LINEなど）を出す
+      if (navigator.share) navigator.share({ text: message }).catch((e) => { if (e.name !== 'AbortError') box(); });
+      else box();
+    },
   };
 
   // 全画面では、時計のうしろをいまの画面と同じ色にする。iPhone は body と上の帯の色を拾って、時計のまわりをぼかす
