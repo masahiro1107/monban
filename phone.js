@@ -25,7 +25,6 @@
   let sns = null; // 開こうとしている SNS
   let asked = false; // ロック画面のボタンからアプリを開いた印
   let handler = null;
-  let returning = false; // 解き終わったら、アプリが元の SNS へ戻す
 
   const open = () => mem.until > Date.now();
   const locked = (name) => mem.items.includes(name) && !open();
@@ -132,13 +131,10 @@
     unlock: (minutes) => {
       mem.until = Date.now() + minutes * 60000; save(); tick();
       // iPhone では自分で SNS に戻る。見本では、来た SNS へすぐ戻れるようにする
-      if (!returning && mem.items.includes(sns)) setTimeout(() => dialog(`${minutes}分使えます`, '', [{ text: 'もんばんにいる' }, { text: `${sns}へ`, onPress: () => openSns(sns) }]), 900);
-      returning = false;
+      if (mem.items.includes(sns)) setTimeout(() => dialog(`${minutes}分使えます`, '', [{ text: 'もんばんにいる' }, { text: `${sns}へ`, onPress: () => openSns(sns) }]), 900);
       return mem.until;
     },
     takeRequest: () => { const a = asked; asked = false; return a; },
-    returnApp: () => { returning = !!sns; return sns; },
-    goTo: (name) => openSns(name),
     onRequest: (f) => { handler = f; return () => { handler = null; }; },
     share: (message) => {
       const box = () => dialog('文字で送る', message, [{ text: 'とじる' }, { text: 'コピー', onPress: () => navigator.clipboard?.writeText(message).catch(() => {}) }]);
