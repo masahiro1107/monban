@@ -25,11 +25,15 @@
   let sns = null; // 開こうとしている SNS
   let asked = false; // ロック画面のボタンからアプリを開いた印
   let handler = null;
+  let returning = false; // 解き終わったら、アプリが元の SNS へ戻す
 
   const open = () => mem.until > Date.now();
   const locked = (name) => mem.items.includes(name) && !open();
   const wakeApp = () => document.dispatchEvent(new Event('visibilitychange')); // アプリに戻ってきたと知らせる
-  const go = (v) => { view = v; draw(); if (v === 'app') wakeApp(); };
+  // ほかの画面にいる間は、アプリが裏にあることにする（iPhone と同じ動きになる）
+  const real = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (view === 'app' ? real.get.call(document) : 'hidden') });
+  const go = (v) => { view = v; draw(); wakeApp(); };
   const minutesLeft = () => Math.max(1, Math.ceil((mem.until - Date.now()) / 60000));
 
   // 時間とともに変わる一文と、下の線（iPhone のホームバーの代わり。押すとホーム画面へ）
@@ -38,7 +42,7 @@
     if (left) left.textContent = view === 'home'
       ? (!mem.items.length ? '下の「もんばん」を開いて、止めるアプリを選んでみて' : open() ? `ロックが開いています。あと${minutesLeft()}分` : '暗いアプリがロック中。押してみて')
       : open() && mem.items.includes(sns) ? `あと${minutesLeft()}分` : '画面は見本です';
-    $('bar').hidden = !(view === 'sns' || (view === 'app' && mem.items.length));
+    $('bar').hidden = !(view === 'sns' || view === 'shield' || (view === 'app' && mem.items.length));
   }
 
   const SKY = [['#ffd9a0', '#e8734a', '#7a3b52'], ['#a8dadc', '#457b6d', '#1d4038'], ['#ffc6d0', '#d1495b', '#5c2338'], ['#bfe3ff', '#3a7ca5', '#16425b'], ['#f5e6a8', '#90a955', '#31572c']];
@@ -54,7 +58,7 @@
         <div class="icons dock"><button data-do="app" class="${mem.items.length ? '' : 'tap'}"><span class="ic"><img src="icon.png" alt=""></span>もんばん</button></div></div>`;
     },
     shield: () => `<div class="scr shield"><div class="mid"><img src="shield-icon.png" alt="もんばん"><h1>おなかすいた！</h1><p>単語をくれたら、${sns}へ通すよ</p></div>
-      <button class="big" data-do="feed">エサをあげて使う</button><button class="plain" data-do="home">やめておく</button></div>`,
+      <button class="big" data-do="feed">エサをあげて使う</button></div>`,
     sns: () => `<div class="scr sns"><header><b>${sns}</b><span id="left"></span></header><div class="feed">${[...Array(12).keys()].map((i) => post(i + APPS.findIndex((a) => a[0] === sns))).join('')}</div>
       ${open() && mem.items.includes(sns) ? `<div class="skip"><button class="big" data-do="skip">${minutesLeft()}分すぎたことにする</button></div>` : ''}</div>`,
   };
@@ -128,10 +132,13 @@
     unlock: (minutes) => {
       mem.until = Date.now() + minutes * 60000; save(); tick();
       // iPhone では自分で SNS に戻る。見本では、来た SNS へすぐ戻れるようにする
-      if (mem.items.includes(sns)) setTimeout(() => dialog(`${minutes}分使えます`, '', [{ text: 'もんばんにいる' }, { text: `${sns}へ`, onPress: () => openSns(sns) }]), 900);
+      if (!returning && mem.items.includes(sns)) setTimeout(() => dialog(`${minutes}分使えます`, '', [{ text: 'もんばんにいる' }, { text: `${sns}へ`, onPress: () => openSns(sns) }]), 900);
+      returning = false;
       return mem.until;
     },
     takeRequest: () => { const a = asked; asked = false; return a; },
+    returnApp: () => { returning = !!sns; return sns; },
+    goTo: (name) => openSns(name),
     onRequest: (f) => { handler = f; return () => { handler = null; }; },
     share: (message) => {
       const box = () => dialog('文字で送る', message, [{ text: 'とじる' }, { text: 'コピー', onPress: () => navigator.clipboard?.writeText(message).catch(() => {}) }]);
