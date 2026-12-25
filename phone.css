@@ -35,7 +35,7 @@ body{overflow:hidden;background:#ff6a45;color:#2a1410;font:500 16px/1.5 Rounded-
 /* ロック画面（iPhone が出す画面の見本） */
 .shield{background:#f3ece8;align-items:center;padding:calc(var(--safe) + 20px) 24px 24px;text-align:center}
 .shield .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.shield img{width:150px;height:auto;margin-bottom:18px}
+.shield .me{position:relative;width:190px;aspect-ratio:360/424;margin-bottom:18px}.shield img{position:absolute;inset:0;width:100%;height:100%}
 .shield h1{font-size:26px;line-height:1.4}.shield p{margin:4px 0 0;color:#6b3a2c}
 #phone .big{width:100%;min-height:54px;border-radius:16px;background:#2a1410;color:#fff;font-family:Rounded-Heavy,sans-serif;font-size:17px}
 #phone .plain{width:100%;min-height:48px;color:#6b3a2c}

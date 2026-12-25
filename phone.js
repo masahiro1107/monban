@@ -23,6 +23,7 @@
 
   let view = 'app'; // app / home / shield / sns
   let sns = null; // 開こうとしている SNS
+  let outfit = []; // 着せかえたもんばんの絵。下から重ねる順
   let asked = false; // ロック画面のボタンからアプリを開いた印
   let handler = null;
 
@@ -56,7 +57,7 @@
         <div><div class="icons">${APPS.map(cell).join('')}</div><p id="left"></p></div>
         <div class="icons dock"><button data-do="app" class="${mem.items.length ? '' : 'tap'}"><span class="ic"><img src="icon.png" alt=""></span>もんばん</button></div></div>`;
     },
-    shield: () => `<div class="scr shield"><div class="mid"><img src="shield-icon.png" alt="もんばん"><h1>おなかすいた！</h1><p>単語をくれたら、${sns}へ通すよ</p></div>
+    shield: () => `<div class="scr shield"><div class="mid"><div class="me" role="img" aria-label="もんばん">${(outfit.length ? outfit : ['shield-icon.png']).map((u) => `<img src="${u}" alt="">`).join('')}</div><h1>おなかすいた！</h1><p>単語をくれたら、${sns}へ通すよ</p></div>
       <button class="big" data-do="feed">エサをあげて使う</button></div>`,
     sns: () => `<div class="scr sns"><header><b>${sns}</b><span id="left"></span></header><div class="feed">${[...Array(12).keys()].map((i) => post(i + APPS.findIndex((a) => a[0] === sns))).join('')}</div>
       ${open() && mem.items.includes(sns) ? `<div class="skip"><button class="big" data-do="skip">${minutesLeft()}分すぎたことにする</button></div>` : ''}</div>`,
@@ -134,6 +135,7 @@
       if (mem.items.includes(sns)) setTimeout(() => dialog(`${minutes}分使えます`, '', [{ text: 'もんばんにいる' }, { text: `${sns}へ`, onPress: () => openSns(sns) }]), 900);
       return mem.until;
     },
+    dress: (urls) => { outfit = urls; if (view === 'shield') draw(); },
     takeRequest: () => { const a = asked; asked = false; return a; },
     onRequest: (f) => { handler = f; return () => { handler = null; }; },
     share: (message) => {
